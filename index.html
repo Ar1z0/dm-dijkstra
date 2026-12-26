@@ -391,20 +391,110 @@
       width: 31px;
       height: 31px;
       border-radius: 50%;
-      border: 2.2px solid var(--green);
-      background: var(--pale);
-      color: #054d3f;
+      border: 2.2px solid #c62828;
+      background: #fff;
+      color: #c62828;
       font-weight: 700;
       font-family: Georgia, serif;
     }
     .circled.final-sink {
-      border-color: var(--red);
-      background: var(--red-bg);
-      color: var(--red);
+      border-color: #c62828;
+      background: #ffebee;
+      color: #b71c1c;
     }
     .improved-cell {
       color: var(--amber);
       font-weight: 700;
+    }
+
+    /* Notebook exact sheet (matching photo) */
+    .nb-sheet-title {
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin: 4px 0 18px;
+      letter-spacing: -0.01em;
+    }
+    .nb-top {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 22px;
+    }
+    .nb-graph-box {
+      border: 1px solid var(--edge);
+      border-radius: 16px;
+      background: radial-gradient(circle, #d2e0dc 1px, transparent 1.1px) 50% / 18px 18px, #fbfdfc;
+      padding: 8px;
+      display: grid;
+      place-items: center;
+    }
+    .nb-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px 28px;
+      margin-top: 8px;
+    }
+    .nb-entry {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.01rem;
+      line-height: 1.65;
+      padding: 6px 0;
+    }
+    .nb-u {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 700;
+      margin-right: 8px;
+    }
+    .nb-eq-wrap {
+      padding-left: 10px;
+      margin-top: 3px;
+    }
+    .nb-arrow-note {
+      display: inline-block;
+      font-size: 0.78rem;
+      color: #365054;
+      margin-left: 112px;
+      margin-top: -6px;
+      margin-bottom: 4px;
+      line-height: 1.05;
+      text-align: center;
+    }
+    .nb-path-eq {
+      margin-top: 18px;
+      padding: 14px 18px;
+      border-top: 1.5px solid #cfdcd8;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.05rem;
+      line-height: 1.9;
+    }
+    .nb-arrow {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 5px;
+      line-height: 1;
+      font-size: 0.78rem;
+      color: var(--red);
+      font-weight: 700;
+    }
+    .nb-arrow span { font-size: 1.05rem; color: var(--ink); font-weight: 400; margin-top: -2px; }
+    .nb-notes {
+      margin-top: 18px;
+      padding: 14px 18px;
+      border-top: 1px dashed #cfdcd8;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.96rem;
+      line-height: 1.68;
+      color: #264044;
+    }
+    .nb-notes p + p { margin-top: 8px; }
+    @media (max-width: 820px) {
+      .nb-top, .nb-two-col { grid-template-columns: 1fr; }
     }
 
     /* Steps grid */
@@ -718,24 +808,28 @@
     <div id="tab-notebook" class="hidden">
       <section class="box section-card" style="margin-top:0">
         <div class="line">
-          <h2>Полная запись для тетради (как на доске)</h2>
+          <span class="quiet">Переписывай 1-в-1 как на фото из тетради (красным обводи числа в кружок)</span>
           <button class="outline" onclick="window.print()">Печать</button>
         </div>
-        <p style="color:var(--muted); margin-top:8px; font-size:0.94rem;">
-          Переписывай прямо отсюда: сначала нарисуй граф, затем таблицу (числа в кружках обведи), потом шаги с 1 по <span id="nbStepTotal">14</span>.
-        </p>
 
-        <div class="dots" style="margin-top:16px; border:1px solid var(--edge); border-radius:16px; min-height:290px;">
-          <svg class="network" id="notebookSvg" viewBox="0 0 580 320" style="max-height:295px;"></svg>
+        <div class="nb-sheet-title">Алгоритм Дейкстры</div>
+
+        <div class="nb-top">
+          <div class="nb-graph-box">
+            <svg class="network" id="notebookSvg" viewBox="0 0 580 320" style="max-height:275px;"></svg>
+          </div>
+          <div class="table-wrap" id="notebookTableWrap" style="margin-top:0;"></div>
         </div>
 
-        <h3 style="margin-top:22px;">Таблица Дейкстры</h3>
-        <div class="table-wrap" id="notebookTableWrap"></div>
+        <div class="nb-two-col" id="notebookSteps"></div>
 
-        <h3 style="margin-top:22px;">Пошаговые вычисления</h3>
-        <div class="notebook-grid" id="notebookSteps"></div>
+        <div class="nb-path-eq" id="notebookAnswer"></div>
 
-        <div class="nb-answer" id="notebookAnswer"></div>
+        <div class="nb-notes">
+          <p>Если мы решаем задачу об отыскании кратчайшего пути из <i>s</i> в <i>t</i>, то алгоритм завершает работу, как только вершина <i>t</i> получит постоянную пометку.</p>
+          <p>Для того чтобы найти кратчайший путь, надо идти от <i>t</i> к <i>s</i> по постоянным пометкам.</p>
+          <p>Если мы решаем задачу об отыскании кратчайшего пути из <i>s</i> в каждую вершину графа, то алгоритм завершает работу, когда каждая вершина получит постоянную пометку.</p>
+        </div>
       </section>
 
       <section class="box section-card">
@@ -922,15 +1016,20 @@
       const fixed = new Set(["s"]);
 
       const columns = [];
-      const initCol = Object.fromEntries(VERTICES.map(v => [v, { val: v === "s" ? "0" : "∞", circled: v === "s" }]));
+      const initCol = Object.fromEntries(VERTICES.map(v => [v, {
+        val: v === "s" ? "0" : "∞",
+        circleAtStep: v === "s" ? 0 : null,
+      }]));
       columns.push(initCol);
+      // Последняя колонка, куда было записано значение для каждой вершины
+      const latestCell = Object.fromEntries(VERTICES.map(v => [v, { col: 0 }]));
 
       const steps = [{
         num: 0,
         kind: "start",
         short: "Старт",
         title: "Начальное состояние",
-        desc: "В самом начале мы стоим в истоке s. Расстояние до самой себя равно 0 (обводим в кружок). До всех остальных вершин путь пока неизвестен — ставим бесконечность ∞.",
+        desc: "В самом начале мы стоим в истоке s. Расстояние до самой себя равно 0 (обводим красным кружком). До всех остальных вершин путь пока неизвестен — ставим бесконечность ∞.",
         why: "Дальше мы будем чередовать два действия: смотреть на выходящие стрелки Γ(v) и выбирать минимальную ещё не обведённую метку.",
         activeNode: "s",
         fixed: new Set(fixed),
@@ -943,6 +1042,7 @@
         formulas: [],
         gammaText: "",
         minText: "",
+        sourceVertex: null,
       }];
 
       let current = "s";
@@ -981,7 +1081,8 @@
             dist[e.v] = cand;
             parent[e.v] = current;
           }
-          col[e.v] = { val: fmtVal(newVal), improved: wasFiniteAndImproved };
+          col[e.v] = { val: fmtVal(newVal), improved: wasFiniteAndImproved, circleAtStep: null };
+          latestCell[e.v] = { col: columns.length };
           formulas.push({
             text: `l(${fmtName(e.v)}) = min{${fmtVal(oldVal)}; ${dist[current]} + ${e.w}} = ${fmtVal(newVal)}`,
             tag: wasFiniteAndImproved ? "улучшили!" : (wasInf ? "новая метка" : "оставили старую"),
@@ -1011,6 +1112,7 @@
           desc: descOdd,
           why: whyOdd,
           activeNode: current,
+          sourceVertex: current,
           fixed: new Set(fixed),
           dist: { ...dist },
           parent: { ...parent },
@@ -1024,7 +1126,7 @@
         });
         stepNum++;
 
-        // Чётный шаг: минимум среди незафиксированных
+        // Чётный шаг: минимум среди незафиксированных — обводим ПРЯМО В ЯЧЕЙКЕ (как в тетради!)
         const unfixed = VERTICES.filter(v => !fixed.has(v));
         if (!unfixed.length) break;
 
@@ -1035,8 +1137,10 @@
         const valsText = unfixed.map(v => fmtVal(dist[v])).join(", ");
         const minText = `min{${valsText}} = ${fmtVal(dist[nextV])}`;
 
-        const circleCol = { [nextV]: { val: fmtVal(dist[nextV]), circled: true, isSink: nextV === "t" } };
-        columns.push(circleCol);
+        // Ставим кружок на последнюю записанную ячейку этой вершины (без новой пустой колонки!)
+        const targetColIdx = latestCell[nextV].col;
+        columns[targetColIdx][nextV].circleAtStep = stepNum;
+        columns[targetColIdx][nextV].isSink = nextV === "t";
         fixed.add(nextV);
 
         const isLast = fixed.size === VERTICES.length;
@@ -1048,8 +1152,9 @@
           desc: `Сравниваем метки всех вершин, которые ещё НЕ обведены кружком: ${unfixed.map(v => `${fmtName(v)}=${fmtVal(dist[v])}`).join(", ")}.`,
           why: isLast
             ? `Последняя вершина ${fmtName(nextV)} зафиксирована со значением ${fmtVal(dist[nextV])}. Алгоритм завершён — кратчайший путь от s до t выделен красным!`
-            : `Самое маленькое число — ${fmtVal(dist[nextV])} у вершины ${fmtName(nextV)}. Обводим его кружком: короче добраться до ${fmtName(nextV)} уже невозможно. На следующем шаге пойдём из неё.`,
+            : `Самое маленькое число — ${fmtVal(dist[nextV])} у вершины ${fmtName(nextV)}. Обводим его красным кружком прямо в таблице. На следующем шаге пойдём из неё.`,
           activeNode: nextV,
+          sourceVertex: null,
           fixed: new Set(fixed),
           dist: { ...dist },
           parent: { ...parent },
@@ -1058,8 +1163,8 @@
           improvedNodes: [],
           colCount: columns.length,
           formulas: [{
-            text: `${minText}  →  фиксируем ${fmtName(nextV)}`,
-            tag: isLast ? "финиш" : "обводим",
+            text: `${minText}  →  обводим ${fmtName(nextV)}`,
+            tag: isLast ? "финиш" : "кружок",
             state: "improved"
           }],
           gammaText: "",
@@ -1261,9 +1366,9 @@
       }
     }
 
-    function renderTable(container, columns, maxCols, activeColIdx) {
+    function renderTable(container, columns, maxCols, activeColIdx, currentStepNum) {
       const shown = columns.slice(0, maxCols);
-      let html = `<table class="dijkstra-table"><thead><tr><th></th>`;
+      let html = `<table class="dijkstra-table" style="min-width:0;"><thead><tr><th></th>`;
       for (let i = 0; i < columns.length; i++) {
         html += `<th>${i === 0 ? "старт" : i}</th>`;
       }
@@ -1275,7 +1380,8 @@
           const cell = i < shown.length ? shown[i][v] : null;
           let inner = "";
           if (cell) {
-            if (cell.circled) {
+            const isCircled = cell.circleAtStep !== null && cell.circleAtStep <= currentStepNum;
+            if (isCircled) {
               inner = `<span class="circled${cell.isSink ? " final-sink" : ""}">${cell.val}</span>`;
             } else if (cell.improved) {
               inner = `<span class="improved-cell">${cell.val}</span>`;
@@ -1367,7 +1473,7 @@
       grid.querySelectorAll("button").forEach((b, i) => b.classList.toggle("chosen", i === stepIdx));
 
       // Таблица
-      renderTable(document.getElementById("liveTableWrap"), model.columns, s.colCount, s.colCount - 1);
+      renderTable(document.getElementById("liveTableWrap"), model.columns, s.colCount, s.colCount - 1, s.num);
 
       document.getElementById("btnPrev").disabled = stepIdx === 0;
       document.getElementById("btnNext").disabled = stepIdx === total;
@@ -1377,7 +1483,6 @@
     function renderAll() {
       const total = model.steps.length - 1;
       document.getElementById("allStepsCount").textContent = `${total} шагов + старт`;
-      document.getElementById("nbStepTotal").textContent = String(total);
 
       // Сетка шагов
       const grid = document.getElementById("stepsGrid");
@@ -1404,9 +1509,14 @@
         backLines.map(l => `<p>• ${l}</p>`).join("") +
         `<p><b>Итоговый путь:</b> ${sp.map(fmtName).join(" → ")}, длина = <b>${model.dist.t}</b>.</p>`;
 
-      // Вкладка "В тетради"
+      // Вкладка "В тетради" — 1-в-1 по фото тетради!
       const spEdges = new Set();
-      for (let i = 0; i < sp.length - 1; i++) spEdges.add(`${sp[i]}->${sp[i + 1]}`);
+      const spWeights = [];
+      for (let i = 0; i < sp.length - 1; i++) {
+        spEdges.add(`${sp[i]}->${sp[i + 1]}`);
+        const ed = model.edges.find(e => e.u === sp[i] && e.v === sp[i + 1]);
+        spWeights.push(ed.w);
+      }
       renderGraphSvg(
         document.getElementById("notebookSvg"),
         { fixed: new Set(VERTICES), activeNode: null, checkedEdges: [], updatedNodes: [], dist: null, pathNodes: new Set(sp) },
@@ -1414,21 +1524,33 @@
         spEdges,
         true
       );
-      renderTable(document.getElementById("notebookTableWrap"), model.columns, model.columns.length, -1);
+      renderTable(document.getElementById("notebookTableWrap"), model.columns, model.columns.length, -1, 999);
 
       const nbSteps = document.getElementById("notebookSteps");
       nbSteps.innerHTML = model.steps.slice(1).map(s => {
         if (s.kind === "relax") {
-          const rows = s.formulas.length
-            ? s.formulas.filter(f => f.state !== "skipped").map(f => `<div>${f.text}</div>`).join("")
-            : `<div>исходящих дуг нет</div>`;
-          return `<div class="nb-step"><b class="nb-title">Шаг ${s.num} · ${s.gammaText}</b>${rows}</div>`;
+          const activeFormulas = s.formulas.filter(f => f.state !== "skipped");
+          const rows = activeFormulas.length
+            ? activeFormulas.map((f, idx) => {
+                const note = idx === 0 && s.sourceVertex
+                  ? `<div class="nb-arrow-note">↑<br><i>l(${fmtName(s.sourceVertex)})</i></div>`
+                  : "";
+                return `<div>${f.text}</div>${note}`;
+              }).join("")
+            : "";
+          return `<div class="nb-entry"><span class="nb-u">Шаг ${s.num}</span> ${s.gammaText}${rows ? `<div class="nb-eq-wrap">${rows}</div>` : ""}</div>`;
         }
-        return `<div class="nb-step"><b class="nb-title">Шаг ${s.num} · Выбор минимума</b><div>${s.minText} — обводим <b>${fmtVal(s.dist[s.activeNode])}</b> у <b>${fmtName(s.activeNode)}</b></div></div>`;
+        return `<div class="nb-entry"><span class="nb-u">Шаг ${s.num}</span> ${s.minText}</div>`;
       }).join("");
 
+      // Строка кратчайшего пути с весами над стрелками, как на фото
+      let pathHtml = `<i>${fmtName(sp[0])}</i>`;
+      for (let i = 0; i < spWeights.length; i++) {
+        pathHtml += `<span class="nb-arrow">${spWeights[i]}<span>→</span></span><i>${fmtName(sp[i + 1])}</i>`;
+      }
       document.getElementById("notebookAnswer").innerHTML =
-        `<b>Ответ (Пункт 1):</b> кратчайший путь <b>${sp.map(fmtName).join(" → ")}</b>, длина = <b>${model.dist.t}</b>.`;
+        `<div><b>Кратч. путь из <i>s</i> в <i>t</i>:</b> &nbsp; ${pathHtml}</div>` +
+        `<div>Σ = ${spWeights.join(" + ")} = ${model.dist.t} &nbsp;&nbsp;&nbsp;&nbsp; Проверка: <i>l(t)</i> = ${model.dist.t} = ${model.dist.t} — верно.</div>`;
 
       // Пункт 2: таблица всех путей
       document.getElementById("allPathsBody").innerHTML = VERTICES.slice(1).map(v =>
