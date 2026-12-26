@@ -5,11 +5,11 @@ import matplotlib.pyplot as plt              # рисование картино
 DEFAULT_SEED = 104                           # сид для тетради
 SEED_FILE = "saved_seed.txt"                 # файл сохранённого сида
 
-VERTICES = ["s", "x1", "x2", "x3", "x4", "x5", "x6", "t"]  # 8 вершин
-NUM_EDGES = 11                               # ровно 11 дуг
+NODES = ["s", "x1", "x2", "x3", "x4", "x5", "x6", "t"]  # 8 вершин
+EDGES_COUNT = 11                             # ровно 11 дуг
 
 # Координаты вершин слева направо
-POS = {
+POSITIONS = {
     "s": (0, 0),                             # исток слева
     "x1": (2, 1.3),
     "x2": (2, -1.3),
@@ -20,184 +20,191 @@ POS = {
     "t": (8, 0),                             # сток справа
 }
 
-LAYER = {"s": 0, "x1": 1, "x2": 1, "x3": 2, "x4": 2, "x5": 3, "x6": 3, "t": 4}  # номера столбцов
+LAYERS = {"s": 0, "x1": 1, "x2": 1, "x3": 2, "x4": 2, "x5": 3, "x6": 3, "t": 4}  # номера столбцов
 
 
-def choose_seed():
+def pick_seed():
     """Выбор сида: по умолчанию, из файла, вручную или случайный."""
     try:
-        with open(SEED_FILE, "r", encoding="utf-8") as f:  # читаем файл сида
-            saved_seed = int(f.read().strip())             # текст в число
-    except (FileNotFoundError, ValueError):                # если файла нет
-        saved_seed = None                                  # не падаем
+        with open(SEED_FILE, "r", encoding="utf-8") as file:  # читаем файл сида
+            saved = int(file.read().strip())                  # текст в число
+    except (FileNotFoundError, ValueError):                   # если файла нет
+        saved = None                                          # не падаем
 
     print("Выберите сид генерации графа:")
     print(f"1 — По умолчанию (для тетради): {DEFAULT_SEED}")
-    if saved_seed is not None:
-        print(f"2 — Загрузить сохранённый из {SEED_FILE}: {saved_seed}")
+    if saved is not None:
+        print(f"2 — Загрузить сохранённый из {SEED_FILE}: {saved}")
     else:
         print("2 — Загрузить сохранённый (файл ещё не создан)")
     print("3 — Ввести свой сид вручную")
     print("4 — Сгенерировать случайный сид")
 
-    choice = input("Ваш выбор [Enter = 1]: ").strip()      # ждём выбор
+    choice = input("Ваш выбор [Enter = 1]: ").strip()         # ждём выбор
 
-    if choice == "2" and saved_seed is not None:
-        return saved_seed                                  # берём из файла
+    if choice == "2" and saved is not None:
+        return saved                                          # берём из файла
     if choice == "3":
-        seed = int(input("Введите число (seed): "))        # ввод вручную
-        if input("Сохранить этот сид? (y/n): ").strip().lower() in ("y", "д", "да"):
-            with open(SEED_FILE, "w", encoding="utf-8") as f:
-                f.write(str(seed))                         # пишем в файл
+        seed = int(input("Введите число (seed): "))           # ввод вручную
+        answer = input("Сохранить этот сид? (y/n): ").strip().lower()
+        if answer in ("y", "д", "да"):
+            with open(SEED_FILE, "w", encoding="utf-8") as file:
+                file.write(str(seed))                         # пишем в файл
         return seed
     if choice == "4":
-        seed = random.randint(1, 99999)                    # случайное число
+        seed = random.randint(1, 99999)                       # случайное число
         print(f"Случайный сид: {seed}")
-        if input("Сохранить этот сид? (y/n): ").strip().lower() in ("y", "д", "да"):
-            with open(SEED_FILE, "w", encoding="utf-8") as f:
-                f.write(str(seed))                         # пишем в файл
+        answer = input("Сохранить этот сид? (y/n): ").strip().lower()
+        if answer in ("y", "д", "да"):
+            with open(SEED_FILE, "w", encoding="utf-8") as file:
+                file.write(str(seed))                         # пишем в файл
         return seed
 
-    return DEFAULT_SEED                                    # по умолчанию 104
+    return DEFAULT_SEED                                       # по умолчанию 104
 
 
-def generate_graph(seed):
+def make_graph(seed):
     """Генерирует орграф с 8 вершинами и 11 дугами (веса от 1 до 9)."""
-    rng = random.Random(seed)                              # личный генератор
+    gen = random.Random(seed)                                 # личный генератор
 
-    candidates = []                                        # возможные дуги
-    for u in VERTICES:
-        for v in VERTICES:
-            if u == "t" or v == "s" or (u == "s" and v == "t"):
-                continue                                   # запрещаем лишние дуги
-            if 1 <= LAYER[v] - LAYER[u] <= 2:              # только вперёд (1–2 слоя)
-                candidates.append((u, v))
+    possible_edges = []                                       # возможные дуги
+    for start in NODES:
+        for end in NODES:
+            if start == "t" or end == "s" or (start == "s" and end == "t"):
+                continue                                      # запрещаем лишние дуги
+            if 1 <= LAYERS[end] - LAYERS[start] <= 2:         # только вперёд (1–2 слоя)
+                possible_edges.append((start, end))
 
-    while True:                                            # пока граф не связный
-        G = nx.DiGraph()                                   # пустой орграф
-        G.add_nodes_from(VERTICES)                         # добавляем 8 вершин
+    while True:                                               # пока граф не связный
+        graph = nx.DiGraph()                                  # пустой орграф
+        graph.add_nodes_from(NODES)                           # добавляем 8 вершин
         edges = []
 
-        for v in VERTICES[1:]:                             # всем кроме истока s
-            incoming = [e for e in candidates if e[1] == v]
-            e = rng.choice(incoming)                       # 1 случайный вход
-            if e not in edges:
-                edges.append(e)
+        for node in NODES[1:]:                                # всем кроме истока s
+            incoming = [edge for edge in possible_edges if edge[1] == node]
+            chosen = gen.choice(incoming)                     # 1 случайный вход
+            if chosen not in edges:
+                edges.append(chosen)
 
-        rest = [e for e in candidates if e not in edges]   # остальные дуги
-        rng.shuffle(rest)                                  # перемешиваем
-        for e in rest:
-            if len(edges) == NUM_EDGES:                    # набрали ровно 11
+        extra_edges = [edge for edge in possible_edges if edge not in edges]  # остальные дуги
+        gen.shuffle(extra_edges)                              # перемешиваем
+        for edge in extra_edges:
+            if len(edges) == EDGES_COUNT:                     # набрали ровно 11
                 break
-            edges.append(e)
+            edges.append(edge)
 
-        for u, v in edges:
-            G.add_edge(u, v, weight=rng.randint(1, 9))     # длина от 1 до 9
+        for start, end in edges:
+            graph.add_edge(start, end, weight=gen.randint(1, 9))  # длина от 1 до 9
 
-        if len(nx.descendants(G, "s")) == len(VERTICES) - 1:  # все достижимы из s
-            return G
+        if len(nx.descendants(graph, "s")) == len(NODES) - 1:     # все достижимы из s
+            return graph
 
 
-def dijkstra(G):
+def find_shortest_paths(graph):
     """Алгоритм Дейкстры: находит кратчайшие пути из истока s во все вершины."""
-    inf = float("inf")                                     # бесконечность ∞
-    dist = {v: inf for v in VERTICES}                      # метки l(v)
-    parent = {v: None for v in VERTICES}                   # откуда пришли
-    fixed = set()                                          # обведённые вершины
-    dist["s"] = 0                                          # старт l(s) = 0
+    infinity = float("inf")                                   # бесконечность ∞
+    distances = {node: infinity for node in NODES}            # метки l(v)
+    previous = {node: None for node in NODES}                 # откуда пришли
+    visited = set()                                           # обведённые вершины
+    distances["s"] = 0                                        # старт l(s) = 0
 
-    while len(fixed) < len(VERTICES):                      # пока не все обведены
-        unfixed = [v for v in VERTICES if v not in fixed]  # ещё не обведённые
-        u = min(unfixed, key=lambda v: dist[v])            # минимум среди меток
-        fixed.add(u)                                       # обводим u кружком
+    while len(visited) < len(NODES):                          # пока не все обведены
+        not_visited = [node for node in NODES if node not in visited]  # ещё не обведённые
+        current = min(not_visited, key=lambda node: distances[node])   # минимум среди меток
+        visited.add(current)                                  # обводим кружком
 
-        for v in G.successors(u):                          # исходящие соседи Γ(u)
-            new_dist = dist[u] + G[u][v]["weight"]         # l(u) + длина дуги
-            if new_dist < dist[v]:                         # если путь короче
-                dist[v] = new_dist                         # обновляем метку
-                parent[v] = u                              # запоминаем предка
+        for neighbor in graph.successors(current):            # исходящие соседи Γ(current)
+            edge_weight = graph[current][neighbor]["weight"]  # длина дуги
+            new_distance = distances[current] + edge_weight   # l(current) + вес
+            if new_distance < distances[neighbor]:            # если путь короче
+                distances[neighbor] = new_distance            # обновляем метку
+                previous[neighbor] = current                  # запоминаем предка
 
-    paths = {}                                             # восстанавливаем пути
-    for v in VERTICES:
-        path = []
-        cur = v
-        while cur is not None:                             # идём задом наперёд
-            path.append(cur)
-            cur = parent[cur]
-        paths[v] = list(reversed(path))                    # переворачиваем путь
+    paths = {}                                                # восстанавливаем пути
+    for node in NODES:
+        route = []
+        step = node
+        while step is not None:                               # идём задом наперёд
+            route.append(step)
+            step = previous[step]
+        paths[node] = list(reversed(route))                   # переворачиваем путь
 
-    return dist, paths                                     # длины и пути
+    return distances, paths                                   # длины и пути
 
 
-def draw_graph(G, shortest_path, shortest_dist, seed):
+def show_graph(graph, shortest_route, total_length, seed):
     """Рисует орграф и выделяет кратчайший путь от s до t."""
-    path_edges = list(zip(shortest_path, shortest_path[1:]))  # пары дуг пути
+    route_edges = list(zip(shortest_route, shortest_route[1:]))  # пары дуг пути
 
-    plt.figure(figsize=(10.5, 5.8))                        # размер картинки
+    plt.figure(figsize=(10.5, 5.8))                           # размер картинки
 
-    colors = []                                            # цвета вершин
-    for v in VERTICES:
-        if v == "s":
-            colors.append("#4CAF50")                       # исток — зелёный
-        elif v == "t":
-            colors.append("#E53935")                       # сток — красный
-        elif v in shortest_path:
-            colors.append("#FFB74D")                       # путь — оранжевый
+    node_colors = []                                          # цвета вершин
+    for node in NODES:
+        if node == "s":
+            node_colors.append("#4CAF50")                     # исток — зелёный
+        elif node == "t":
+            node_colors.append("#E53935")                     # сток — красный
+        elif node in shortest_route:
+            node_colors.append("#FFB74D")                     # путь — оранжевый
         else:
-            colors.append("#90CAF9")                       # остальные — голубой
+            node_colors.append("#90CAF9")                     # остальные — голубой
 
-    nx.draw_networkx_nodes(G, POS, nodelist=VERTICES, node_color=colors,
+    nx.draw_networkx_nodes(graph, POSITIONS, nodelist=NODES, node_color=node_colors,
                            edgecolors="#263238", linewidths=1.8, node_size=1100)  # кружки
-    nx.draw_networkx_labels(G, POS, font_size=12, font_weight="bold")             # подписи
+    nx.draw_networkx_labels(graph, POSITIONS, font_size=12, font_weight="bold")   # подписи
 
-    plt.text(POS["s"][0], POS["s"][1] - 0.55, "исток", ha="center", fontsize=11, fontweight="bold")  # слово исток
-    plt.text(POS["t"][0], POS["t"][1] - 0.55, "сток", ha="center", fontsize=11, fontweight="bold")   # слово сток
+    plt.text(POSITIONS["s"][0], POSITIONS["s"][1] - 0.55, "исток", ha="center", fontsize=11, fontweight="bold")  # слово исток
+    plt.text(POSITIONS["t"][0], POSITIONS["t"][1] - 0.55, "сток", ha="center", fontsize=11, fontweight="bold")   # слово сток
 
-    for u, v in G.edges():                                 # рисуем каждую дугу
-        is_path = (u, v) in path_edges                     # дуга из ответа?
-        color = "#D32F2F" if is_path else "#607D8B"        # красный или серый
-        width = 3.5 if is_path else 1.8                    # толщина стрелки
-        is_skip = (LAYER[v] - LAYER[u] == 2) and (POS[u][1] == POS[v][1])  # дуга через вершину?
-        rad = (-0.28 if POS[u][1] > 0 else 0.28) if is_skip else 0.0       # изгиб дуги
-        nx.draw_networkx_edges(G, POS, edgelist=[(u, v)], edge_color=color, width=width,
+    for start, end in graph.edges():                          # рисуем каждую дугу
+        is_shortest = (start, end) in route_edges             # дуга из ответа?
+        line_color = "#D32F2F" if is_shortest else "#607D8B"  # красный или серый
+        line_width = 3.5 if is_shortest else 1.8              # толщина стрелки
+        is_curved = (LAYERS[end] - LAYERS[start] == 2) and (POSITIONS[start][1] == POSITIONS[end][1])  # через вершину?
+        curve = (-0.28 if POSITIONS[start][1] > 0 else 0.28) if is_curved else 0.0  # изгиб дуги
+        nx.draw_networkx_edges(graph, POSITIONS, edgelist=[(start, end)],
+                               edge_color=line_color, width=line_width,
                                arrows=True, arrowsize=20, node_size=1100,
-                               connectionstyle=f"arc3,rad={rad}")          # сама стрелка
+                               connectionstyle=f"arc3,rad={curve}")  # сама стрелка
 
-        x = POS[u][0] * 0.65 + POS[v][0] * 0.35            # X подписи (35%)
-        y = POS[u][1] * 0.65 + POS[v][1] * 0.35            # Y подписи (35%)
-        if is_skip:
-            x = (POS[u][0] + POS[v][0]) / 2                # по центру дуги
-            y = POS[u][1] + (0.42 if POS[u][1] > 0 else -0.42)  # сдвиг от дуги
-        plt.text(x, y, str(G[u][v]["weight"]), ha="center", va="center",
+        label_x = POSITIONS[start][0] * 0.65 + POSITIONS[end][0] * 0.35  # X подписи (35%)
+        label_y = POSITIONS[start][1] * 0.65 + POSITIONS[end][1] * 0.35  # Y подписи (35%)
+        if is_curved:
+            label_x = (POSITIONS[start][0] + POSITIONS[end][0]) / 2      # по центру дуги
+            label_y = POSITIONS[start][1] + (0.42 if POSITIONS[start][1] > 0 else -0.42)  # сдвиг от дуги
+        edge_weight = graph[start][end]["weight"]
+        plt.text(label_x, label_y, str(edge_weight), ha="center", va="center",
                  fontsize=11, fontweight="bold",
-                 color="#B71C1C" if is_path else "#111111",
+                 color="#B71C1C" if is_shortest else "#111111",
                  bbox=dict(boxstyle="round,pad=0.2", fc="white",
-                           ec="#D32F2F" if is_path else "#90A4AE", lw=1))  # вес в рамке
+                           ec="#D32F2F" if is_shortest else "#90A4AE", lw=1))  # вес в рамке
 
     plt.title(f"Орграф (8 вершин, 11 рёбер), seed = {seed}\n"
-              f"Кратчайший путь s → t: {' → '.join(shortest_path)} (длина = {shortest_dist})",
-              fontsize=13, fontweight="bold", pad=12)      # заголовок
-    plt.ylim(-2.1, 2.2)                                    # отступы сверху/снизу
-    plt.axis("off")                                        # убираем оси
-    plt.tight_layout()                                     # плотная компоновка
-    plt.savefig(f"graph_seed_{seed}.png", dpi=180)         # сохраняем PNG
+              f"Кратчайший путь s → t: {' → '.join(shortest_route)} (длина = {total_length})",
+              fontsize=13, fontweight="bold", pad=12)         # заголовок
+    plt.ylim(-2.1, 2.2)                                       # отступы сверху/снизу
+    plt.axis("off")                                           # убираем оси
+    plt.tight_layout()                                        # плотная компоновка
+    plt.savefig(f"graph_seed_{seed}.png", dpi=180)            # сохраняем PNG
     print(f"\nРисунок сохранён в файл graph_seed_{seed}.png")
-    plt.show()                                             # показываем окно
+    plt.show()                                                # показываем окно
 
 
-if __name__ == "__main__":                                 # точка запуска
-    seed = choose_seed()                                   # получаем сид
-    G = generate_graph(seed)                               # строим орграф
+if __name__ == "__main__":                                    # точка запуска
+    seed = pick_seed()                                        # получаем сид
+    graph = make_graph(seed)                                  # строим орграф
 
     print(f"\nИспользуемый сид: {seed}")
     print("Список дуг (начало -> конец : длина):")
-    for u, v in sorted(G.edges(), key=lambda e: (VERTICES.index(e[0]), VERTICES.index(e[1]))):
-        print(f"  {u} -> {v} : {G[u][v]['weight']}")       # печатаем дуги
+    sorted_edges = sorted(graph.edges(), key=lambda edge: (NODES.index(edge[0]), NODES.index(edge[1])))
+    for start, end in sorted_edges:
+        print(f"  {start} -> {end} : {graph[start][end]['weight']}")  # печатаем дуги
 
-    dist, paths = dijkstra(G)                              # запускаем Дейкстру
+    distances, paths = find_shortest_paths(graph)             # запускаем Дейкстру
 
     print("\n=== ПУНКТ 2: Кратчайшие пути из s во все остальные вершины ===")
-    for v in VERTICES[1:]:                                 # кроме истока s
-        print(f"  s -> {v:<2} | длина = {int(dist[v]):>2} | путь: {' → '.join(paths[v])}")
+    for node in NODES[1:]:                                    # кроме истока s
+        route_text = " → ".join(paths[node])
+        print(f"  s -> {node:<2} | длина = {int(distances[node]):>2} | путь: {route_text}")
 
-    draw_graph(G, paths["t"], int(dist["t"]), seed)        # рисуем граф
+    show_graph(graph, paths["t"], int(distances["t"]), seed)  # рисуем граф
