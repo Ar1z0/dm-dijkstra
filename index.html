@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дейкстра · Дискретная математика (Задание 6)</title>
+  <meta name="description" content="Интерактивный пошаговый разбор алгоритма Дейкстры на орграфе из 8 вершин и 11 дуг. Готовое решение для тетради и объяснение логики.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23067763'/%3E%3Ccircle cx='10' cy='18' r='4' fill='%23fff'/%3E%3Ccircle cx='26' cy='10' r='3.5' fill='%23a7e3d4'/%3E%3Ccircle cx='26' cy='26' r='3.5' fill='%23fff'/%3E%3Cpath d='M13.5 16L22.5 11.5M13.5 20L22.5 24.5' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --ink: #152e33;
+      --muted: #53686c;
+      --green: #067763;
+      --green-dark: #005e50;
+      --green-soft: #20b995;
+      --edge: #dce5e3;
+      --pale: #e5f6ef;
+      --amber: #c26a06;
+      --amber-bg: #fff3e0;
+      --red: #c62828;
+      --red-bg: #ffebee;
+      --bg: #f4f7f6;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-size: 16px;
+    }
+    body, h1, h2, h3, p { margin: 0; }
+    body { min-width: 320px; padding-bottom: 48px; }
+    button, input { font: inherit; color: inherit; }
+    button, summary { cursor: pointer; }
+    button {
+      background: none;
+      border: 0;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 0;
+      font-size: 0.92rem;
+      font-weight: 550;
+      text-decoration: none;
+      transition: background 0.16s, color 0.16s, border-color 0.16s, transform 0.08s;
+    }
+    button:disabled { cursor: default; opacity: 0.45; }
+    :is(button:focus-visible, input:focus-visible, summary:focus-visible) {
+      outline: 3px solid #6ec1b7;
+      outline-offset: 2px;
+    }
+    svg.lucide { stroke-width: 1.9; flex: none; width: 18px; height: 18px; }
+
+    .wrap { width: min(1180px, 92%); margin: auto; }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--edge);
+      background: #fff;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .top {
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      letter-spacing: -0.04em;
+      gap: 11px;
+      font-size: 1.38rem;
+      font-weight: 740;
+      white-space: nowrap;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--green);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      height: 100%;
+    }
+    nav button {
+      color: #526367;
+      height: 100%;
+      font-size: 0.95rem;
+      position: relative;
+      white-space: nowrap;
+    }
+    nav button.active, nav button:hover, .quiet:hover { color: var(--green); }
+    nav button.active::after {
+      content: "";
+      background: var(--green);
+      border-radius: 4px;
+      height: 3px;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+    }
+    .badge-seed {
+      background: #edf4f2;
+      border: 1px solid var(--edge);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Pagehead */
+    .pagehead {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 32px 0 22px;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      color: var(--green);
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      margin-bottom: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    h1 { letter-spacing: -0.04em; font-size: 2.2rem; line-height: 1.12; }
+    h2 { letter-spacing: -0.03em; font-size: 1.5rem; line-height: 1.24; }
+    h3 { letter-spacing: -0.02em; font-size: 1.12rem; }
+    .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .outline, .primary {
+      background: #fff;
+      border: 1px solid #d5dfdc;
+      border-radius: 12px;
+      min-height: 42px;
+      padding: 0 15px;
+    }
+    .outline:hover:not(:disabled) { background: #edf7f3; border-color: #94c8bb; }
+    .primary { color: #fff; background: var(--green); border-color: transparent; }
+    .primary:hover:not(:disabled) { background: var(--green-dark); }
+    .quiet { color: var(--muted); font-size: 0.875rem; font-weight: 550; }
+    .seed-input {
+      width: 92px;
+      height: 42px;
+      border: 1px solid #d5dfdc;
+      border-radius: 12px;
+      background: #fff;
+      padding: 0 12px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* Cards & Layout */
+    .work {
+      display: grid;
+      grid-template-columns: 1.22fr 1fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+    .box, details {
+      border: 1px solid var(--edge);
+      background: #fff;
+      border-radius: 21px;
+      box-shadow: 0 3px 6px rgba(25, 52, 42, 0.02), 0 1px 2px rgba(25, 52, 42, 0.03);
+    }
+    .canvas {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 460px;
+    }
+    .line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .canvas > .line, .canvasfoot { min-height: 60px; padding: 0 24px; }
+    .dots {
+      background: radial-gradient(circle, #d2e0dc 1px, transparent 1.1px) 50% / 18px 18px, #fbfdfc;
+      border-block: 1px solid #e8efeb;
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      min-height: 330px;
+    }
+    .network {
+      width: 100%;
+      max-height: 345px;
+      display: block;
+      user-select: none;
+      overflow: visible;
+    }
+    .canvasfoot {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 500;
+      flex-wrap: wrap;
+    }
+    .canvasfoot span + span::before { content: "·"; margin-right: 14px; }
+    .canvasfoot .quiet { margin-left: auto; color: var(--green); }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+
+    /* Right step card */
+    .question {
+      display: flex;
+      flex-direction: column;
+      padding: 26px 28px;
+      min-height: 460px;
+    }
+    .counter { color: var(--green); font-size: 0.92rem; font-weight: 700; }
+    .step-kind {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--pale);
+      color: var(--green);
+    }
+    .step-kind.min { background: var(--amber-bg); color: var(--amber); }
+    .step-kind.done { background: var(--red-bg); color: var(--red); }
+
+    .segments {
+      display: flex;
+      gap: 4px;
+      margin: 10px 0 18px;
+    }
+    .segments button { flex: 1; height: 22px; }
+    .segments button::before {
+      content: "";
+      background: #e4ece9;
+      border-radius: 5px;
+      width: 100%;
+      height: 6px;
+      transition: background 0.15s;
+    }
+    .segments button.passed::before { background: #097762; }
+    .segments button.now::before { background: #20b995; height: 8px; }
+    .segments button:hover::before { background: #77d6bd; }
+
+    .question p.desc {
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.55;
+      font-size: 0.96rem;
+    }
+
+    .formula-box {
+      margin: 18px 0;
+      background: #f7faf9;
+      border: 1px solid var(--edge);
+      border-radius: 14px;
+      padding: 15px 17px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.07rem;
+      line-height: 1.75;
+    }
+    .formula-head {
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #d5dfdc;
+    }
+    .formula-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 2px 6px;
+      border-radius: 8px;
+    }
+    .formula-row.improved {
+      background: #fff3e0;
+      color: #8c4a00;
+      font-weight: 700;
+    }
+    .formula-row.kept { color: #365054; }
+    .formula-row.skipped {
+      color: #7b8e91;
+      text-decoration: line-through;
+      font-size: 0.95rem;
+    }
+    .formula-tag {
+      font-family: Inter, -apple-system, sans-serif;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .formula-row.improved .formula-tag { color: var(--amber); }
+
+    .why-note {
+      background: var(--pale);
+      border-left: 3px solid var(--green);
+      border-radius: 0 10px 10px 0;
+      padding: 11px 14px;
+      font-size: 0.9rem;
+      color: #16443a;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 8px;
+    }
+    .actions .primary { flex: 1; }
+
+    /* Table */
+    .section-card {
+      margin-top: 22px;
+      padding: 24px 26px;
+    }
+    .section-card h2 { font-size: 1.32rem; }
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+    table.dijkstra-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.02rem;
+      text-align: center;
+      min-width: 560px;
+    }
+    table.dijkstra-table th, table.dijkstra-table td {
+      border: 1px solid #d7e2df;
+      padding: 8px 6px;
+      min-width: 44px;
+      height: 44px;
+    }
+    table.dijkstra-table th {
+      background: #f4f8f7;
+      font-family: Inter, -apple-system, sans-serif;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+      height: 32px;
+    }
+    table.dijkstra-table td.vname {
+      background: #f8fbfa;
+      font-weight: 700;
+      color: var(--ink);
+      width: 56px;
+      font-style: italic;
+    }
+    table.dijkstra-table td.active-col { background: #eff9f5; }
+    .circled {
+      display: inline-grid;
+      place-items: center;
+      width: 31px;
+      height: 31px;
+      border-radius: 50%;
+      border: 2.2px solid var(--green);
+      background: var(--pale);
+      color: #054d3f;
+      font-weight: 700;
+      font-family: Georgia, serif;
+    }
+    .circled.final-sink {
+      border-color: var(--red);
+      background: var(--red-bg);
+      color: var(--red);
+    }
+    .improved-cell {
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    /* Steps grid */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .steps-grid button {
+      justify-content: flex-start;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 13px;
+      border: 1px solid var(--edge);
+      background: #fbfdfc;
+      font-size: 0.87rem;
+      font-weight: 550;
+      gap: 10px;
+    }
+    .steps-grid button span {
+      color: var(--muted);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 22px;
+    }
+    .steps-grid button:hover { background: #edf7f3; border-color: #94c8bb; }
+    .steps-grid button.chosen {
+      background: var(--pale);
+      border-color: var(--green);
+      color: #054d3f;
+    }
+    .steps-grid button.chosen span { color: var(--green); }
+
+    /* Expandable reminder */
+    details {
+      margin-top: 22px;
+      padding: 18px 24px;
+    }
+    summary {
+      font-weight: 650;
+      font-size: 1rem;
+      color: var(--ink);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    summary::after { content: "+"; font-size: 1.3rem; color: var(--green); font-weight: 400; }
+    details[open] summary::after { content: "−"; }
+    .reminder {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--edge);
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.94rem;
+    }
+    .reminder p + p { margin-top: 8px; }
+
+    /* Notebook tab */
+    .notebook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .nb-step {
+      border: 1px solid var(--edge);
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: #fbfdfc;
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.65;
+      font-size: 0.98rem;
+    }
+    .nb-step b.nb-title {
+      display: block;
+      font-family: Inter, -apple-system, sans-serif;
+      color: var(--green);
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+    }
+    .nb-answer {
+      margin-top: 18px;
+      padding: 16px 20px;
+      background: var(--pale);
+      border: 1px solid #94c8bb;
+      border-radius: 14px;
+      font-size: 1.05rem;
+    }
+    .nb-answer b { color: #054d3f; }
+
+    /* Guide tab */
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+    .guide-card {
+      padding: 24px 26px;
+    }
+    .guide-card h3 { color: var(--green); margin-bottom: 10px; }
+    .guide-card p, .guide-card li {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+    .guide-card ul, .guide-card ol { padding-left: 20px; margin: 8px 0 0; }
+    .guide-card li + li { margin-top: 6px; }
+    .sym {
+      display: inline-block;
+      background: #edf4f2;
+      color: var(--ink);
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 6px;
+      margin-right: 4px;
+    }
+
+    /* All paths table */
+    .paths-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.94rem;
+    }
+    .paths-table th, .paths-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e6eeec;
+    }
+    .paths-table th { color: var(--muted); font-weight: 600; font-size: 0.84rem; }
+    .paths-table tr.is-sink { background: #ffebee; font-weight: 700; }
+
+    /* Modal */
+    dialog {
+      border: 1px solid var(--edge);
+      border-radius: 20px;
+      padding: 0;
+      width: min(440px, 92%);
+      box-shadow: 0 20px 50px rgba(21, 46, 51, 0.22);
+    }
+    dialog::backdrop { background: rgba(21, 46, 51, 0.35); backdrop-filter: blur(2px); }
+    .dialog-in { padding: 24px 26px; }
+    .edge-list { list-style: none; padding: 0; margin: 14px 0 0; }
+    .edge-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid #edf2f0;
+      font-family: Georgia, serif;
+      font-size: 1rem;
+    }
+    .edge-list li.in-path { background: var(--red-bg); border-radius: 8px; color: var(--red); font-weight: 700; border-bottom-color: transparent; margin: 2px 0; }
+
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 550;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 900px) {
+      .work { grid-template-columns: 1fr; }
+      .canvas, .question { min-height: auto; }
+      .badge-seed { display: none; }
+      .top { height: auto; padding: 12px 0; flex-wrap: wrap; }
+      nav { gap: 18px; height: 40px; }
+    }
+    @media print {
+      header, .tools, .actions, .steps-card, details, .canvasfoot button { display: none !important; }
+      body { background: #fff; }
+      .box { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <button class="brand" data-tab="steps">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="5" cy="12" r="3" fill="#fff"/>
+            <circle cx="19" cy="6" r="2.7" fill="#a7e3d4"/>
+            <circle cx="19" cy="18" r="2.7" fill="#fff"/>
+            <path d="M8 10.6L16.2 7.2M8 13.4L16.2 16.8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        Дейкстра
+      </button>
+      <nav>
+        <button class="active" data-tab="steps">
+          <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
+          Пошаговый разбор
+        </button>
+        <button data-tab="notebook">
+          <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>
+          В тетради
+        </button>
+        <button data-tab="guide">
+          <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></svg>
+          Справочник
+        </button>
+      </nav>
+      <div class="badge-seed" id="seedBadge">seed = 104 (тетрадь)</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="pagehead">
+      <div>
+        <div class="eyebrow">Дискретная математика · Задание 6</div>
+        <h1 id="pageTitle">Алгоритм Дейкстры</h1>
+      </div>
+      <div class="tools">
+        <button class="outline" id="btnDefault" title="Вернуться к графу для тетради (seed = 104)">Для тетради (104)</button>
+        <input class="seed-input" id="seedInput" type="number" value="104" aria-label="Сид генерации" title="Введите свой сид">
+        <button class="outline" id="btnApplySeed">Применить</button>
+        <button class="outline" id="btnRandom" title="Сгенерировать случайный граф (8 вершин, 11 дуг)">
+          <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></svg>
+          <span>Случайный</span>
+        </button>
+        <button class="outline" id="btnCopy" title="Скопировать ссылку с этим сидом" aria-label="Скопировать ссылку">
+          <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 1: ПОШАГОВЫЙ РАЗБОР -->
+    <div id="tab-steps">
+      <div class="work">
+        <div class="canvas box">
+          <div class="line">
+            <h3>Орграф <i>G</i></h3>
+            <div class="legend">
+              <span><i class="dot" style="background:#067763"></i>обведена</span>
+              <span><i class="dot" style="background:#f59e0b"></i>обновляется</span>
+              <span><i class="dot" style="background:#c62828"></i>путь s → t</span>
+            </div>
+          </div>
+          <div class="dots">
+            <svg class="network" id="graphSvg" viewBox="0 0 580 320" role="img" aria-label="Ориентированный граф с 8 вершинами и 11 дугами"></svg>
+          </div>
+          <div class="canvasfoot">
+            <span>8 вершин</span>
+            <span>11 дуг</span>
+            <button class="quiet" id="btnEdgesModal">
+              <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+              Список дуг (11)
+            </button>
+          </div>
+        </div>
+
+        <section class="question box">
+          <div class="line">
+            <b class="counter" id="stepCounter">Шаг 0 из 14</b>
+            <span class="step-kind" id="stepKind">Старт</span>
+          </div>
+          <div class="segments" id="segments"></div>
+          <h2 id="stepTitle">Начальное состояние</h2>
+          <p class="desc" id="stepDesc"></p>
+          <div class="formula-box" id="stepFormulas"></div>
+          <div class="why-note" id="stepWhy"></div>
+          <div class="actions">
+            <button class="outline" id="btnPrev">← Назад</button>
+            <button class="primary" id="btnNext">Далее →</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="box section-card">
+        <div class="line">
+          <h2>Таблица Дейкстры (заполняется по шагам)</h2>
+          <span class="quiet" id="tableHint">Числа в кружке — зафиксированный минимум</span>
+        </div>
+        <div class="table-wrap" id="liveTableWrap"></div>
+      </section>
+
+      <section class="box section-card steps-card">
+        <div class="line">
+          <h2>Все шаги</h2>
+          <span class="quiet" id="allStepsCount">14 шагов + старт</span>
+        </div>
+        <div class="steps-grid" id="stepsGrid"></div>
+      </section>
+
+      <details>
+        <summary>Как восстановить сам кратчайший путь от s к t?</summary>
+        <div class="reminder" id="pathReminder"></div>
+      </details>
+    </div>
+
+    <!-- TAB 2: В ТЕТРАДИ -->
+    <div id="tab-notebook" class="hidden">
+      <section class="box section-card" style="margin-top:0">
+        <div class="line">
+          <h2>Полная запись для тетради (как на доске)</h2>
+          <button class="outline" onclick="window.print()">Печать</button>
+        </div>
+        <p style="color:var(--muted); margin-top:8px; font-size:0.94rem;">
+          Переписывай прямо отсюда: сначала нарисуй граф, затем таблицу (числа в кружках обведи), потом шаги с 1 по <span id="nbStepTotal">14</span>.
+        </p>
+
+        <div class="dots" style="margin-top:16px; border:1px solid var(--edge); border-radius:16px; min-height:290px;">
+          <svg class="network" id="notebookSvg" viewBox="0 0 580 320" style="max-height:295px;"></svg>
+        </div>
+
+        <h3 style="margin-top:22px;">Таблица Дейкстры</h3>
+        <div class="table-wrap" id="notebookTableWrap"></div>
+
+        <h3 style="margin-top:22px;">Пошаговые вычисления</h3>
+        <div class="notebook-grid" id="notebookSteps"></div>
+
+        <div class="nb-answer" id="notebookAnswer"></div>
+      </section>
+
+      <section class="box section-card">
+        <h2>Пункт 2 — Кратчайшие пути из <i>s</i> во все остальные вершины (как в Python)</h2>
+        <table class="paths-table">
+          <thead>
+            <tr><th>Откуда → куда</th><th>Длина</th><th>Кратчайший путь</th></tr>
+          </thead>
+          <tbody id="allPathsBody"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- TAB 3: СПРАВОЧНИК -->
+    <div id="tab-guide" class="hidden">
+      <div class="guide-grid">
+        <article class="box guide-card">
+          <h3>Что это за метод?</h3>
+          <p>Алгоритм Дейкстры находит <b>самый короткий путь</b> от стартовой вершины <b><i>s</i> (истока)</b> до всех остальных вершин, включая <b><i>t</i> (сток)</b>. Он работает только тогда, когда длины всех дуг <b>неотрицательные</b> (у нас от 1 до 9).</p>
+        </article>
+
+        <article class="box guide-card">
+          <h3>Обозначения с доски</h3>
+          <ul>
+            <li><span class="sym">s</span> и <span class="sym">t</span> — исток (начало) и сток (конец).</li>
+            <li><span class="sym">Γ(x)</span> — все вершины, куда из <i>x</i> <b>выходят стрелки</b>.</li>
+            <li><span class="sym">l(x)</span> — лучшая найденная длина пути из <i>s</i> до <i>x</i>.</li>
+            <li><span class="sym">∞</span> — до этой вершины путь пока не найден.</li>
+            <li><span class="sym">(k)</span> — число в кружке: расстояние окончательное, больше его не меняем!</li>
+          </ul>
+        </article>
+
+        <article class="box guide-card">
+          <h3>Вся логика — два действия по кругу</h3>
+          <ol>
+            <li><b>Нечётный шаг — соседи <i>Γ(v)</i>:</b> проверяем все выходящие стрелки. Если через текущую вершину идти короче — обновляем метку:
+              <br><span class="sym">l(u) = min{старая; l(v) + вес}</span></li>
+            <li><b>Чётный шаг — минимум:</b> среди всех <b>не обведённых</b> вершин находим самую маленькую метку, <b>обводим её кружком</b> и на следующем шаге идём уже из неё.</li>
+          </ol>
+        </article>
+
+        <article class="box guide-card">
+          <h3>Почему нельзя менять обведённые?</h3>
+          <p>Когда мы выбрали самую маленькую метку среди всех оставшихся, любой другой путь до этой вершины должен будет пройти через какую-то другую вершину, у которой расстояние <b>уже не меньше</b>, а потом ещё прибавить положительную длину дуги. Значит, короче уже точно не выйдет.</p>
+        </article>
+
+        <article class="box guide-card">
+          <h3>Как объяснить Python-код преподавателю</h3>
+          <ol>
+            <li><b>Сид (<code>DEFAULT_SEED = 104</code>)</b> — фиксированное число, чтобы генератор всегда выдавал один и тот же граф для проверки в тетради. Любой другой сид даёт случайный граф из 8 вершин и 11 дуг.</li>
+            <li><b><code>generate_graph(seed)</code></b> — строит орграф из 8 вершин и 11 дуг слева направо (без петель), с длинами от 1 до 9.</li>
+            <li><b><code>dijkstra(G)</code></b> — в цикле берёт минимальную необработанную вершину, обновляет её соседей и запоминает, откуда пришли (<code>parent</code>), чтобы восстановить путь.</li>
+            <li><b><code>draw_graph(...)</code></b> — рисует граф с весами дуг и выделяет кратчайший путь <i>s → t</i> красным цветом.</li>
+          </ol>
+        </article>
+
+        <article class="box guide-card">
+          <h3>Подсказка для ответа на зачёте</h3>
+          <p>Используй стрелки на клавиатуре <b>←</b> и <b>→</b>, чтобы быстро листать шаги. На каждом шаге смотри на оранжевую подсветку — если строка оранжевая, значит мы нашли более короткий обходной путь (например, на <code>seed = 104</code> это <b>Шаг 7</b>, где <i>x₅</i> улучшается с <b>12</b> до <b>9</b>).</p>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="edgesDialog">
+    <div class="dialog-in">
+      <div class="line">
+        <h3>Все 11 дуг орграфа</h3>
+        <button class="quiet" id="btnCloseDialog" style="font-size:1.3rem;">✕</button>
+      </div>
+      <ul class="edge-list" id="edgesList"></ul>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_SEED = 104;
+    const VERTICES = ["s", "x1", "x2", "x3", "x4", "x5", "x6", "t"];
+    const SUB_MAP = { "1":"₁", "2":"₂", "3":"₃", "4":"₄", "5":"₅", "6":"₆" };
+    const fmtName = (v) => v.length === 2 ? "x" + SUB_MAP[v[1]] : v;
+    const LAYER = { s:0, x1:1, x2:1, x3:2, x4:2, x5:3, x6:3, t:4 };
+
+    const POS = {
+      s:  [55,  160],
+      x1: [175,  68],
+      x2: [175, 252],
+      x3: [295,  68],
+      x4: [295, 252],
+      x5: [415,  68],
+      x6: [415, 252],
+      t:  [525, 160],
+    };
+
+    // Точный граф из Python main.py для DEFAULT_SEED = 104 (8 вершин, 11 дуг)
+    const DEFAULT_EDGES_104 = [
+      ["s",  "x1", 4],
+      ["s",  "x2", 5],
+      ["s",  "x4", 6],
+      ["x1", "x5", 8],
+      ["x1", "x6", 9],
+      ["x2", "x3", 7],
+      ["x2", "x4", 8],
+      ["x3", "x5", 1],
+      ["x3", "x6", 5],
+      ["x3", "t",  7],
+      ["x4", "x5", 3],
+    ];
+
+    // Детерминированный генератор случайных чисел для произвольных сидов
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function generateGraph(seed) {
+      if (seed === DEFAULT_SEED) {
+        return DEFAULT_EDGES_104.map(([u, v, w]) => ({ u, v, w }));
+      }
+      const rand = mulberry32(seed >>> 0);
+      const candidates = [];
+      for (const u of VERTICES) {
+        for (const v of VERTICES) {
+          if (u === "t" || v === "s" || (u === "s" && v === "t")) continue;
+          const d = LAYER[v] - LAYER[u];
+          if (d >= 1 && d <= 2) candidates.push([u, v]);
+        }
+      }
+
+      for (let attempt = 0; attempt < 200; attempt++) {
+        const chosen = [];
+        const has = (u, v) => chosen.some(([a, b]) => a === u && b === v);
+        // По 1 входящей дуге в каждую вершину кроме истока
+        for (const v of VERTICES.slice(1)) {
+          const inc = candidates.filter(([a, b]) => b === v);
+          const [u, vv] = inc[Math.floor(rand() * inc.length)];
+          if (!has(u, vv)) chosen.push([u, vv]);
+        }
+        // Добираем до 11 дуг
+        const rest = candidates.filter(([a, b]) => !has(a, b));
+        for (let i = rest.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [rest[i], rest[j]] = [rest[j], rest[i]];
+        }
+        for (const e of rest) {
+          if (chosen.length === 11) break;
+          chosen.push(e);
+        }
+        // Проверяем достижимость всех вершин из s
+        const seen = new Set(["s"]);
+        const queue = ["s"];
+        while (queue.length) {
+          const cur = queue.shift();
+          for (const [a, b] of chosen) {
+            if (a === cur && !seen.has(b)) { seen.add(b); queue.push(b); }
+          }
+        }
+        if (seen.size === VERTICES.length) {
+          chosen.sort((e1, e2) =>
+            VERTICES.indexOf(e1[0]) - VERTICES.indexOf(e2[0]) ||
+            VERTICES.indexOf(e1[1]) - VERTICES.indexOf(e2[1])
+          );
+          return chosen.map(([u, v]) => ({ u, v, w: 1 + Math.floor(rand() * 9) }));
+        }
+      }
+      return DEFAULT_EDGES_104.map(([u, v, w]) => ({ u, v, w }));
+    }
+
+    function fmtVal(x) {
+      return x === Infinity ? "∞" : String(x);
+    }
+
+    function solveDijkstra(edges) {
+      const adj = Object.fromEntries(VERTICES.map(v => [v, []]));
+      for (const e of edges) adj[e.u].push(e);
+
+      const dist = Object.fromEntries(VERTICES.map(v => [v, Infinity]));
+      const parent = Object.fromEntries(VERTICES.map(v => [v, null]));
+      dist.s = 0;
+      const fixed = new Set(["s"]);
+
+      const columns = [];
+      const initCol = Object.fromEntries(VERTICES.map(v => [v, { val: v === "s" ? "0" : "∞", circled: v === "s" }]));
+      columns.push(initCol);
+
+      const steps = [{
+        num: 0,
+        kind: "start",
+        short: "Старт",
+        title: "Начальное состояние",
+        desc: "В самом начале мы стоим в истоке s. Расстояние до самой себя равно 0 (обводим в кружок). До всех остальных вершин путь пока неизвестен — ставим бесконечность ∞.",
+        why: "Дальше мы будем чередовать два действия: смотреть на выходящие стрелки Γ(v) и выбирать минимальную ещё не обведённую метку.",
+        activeNode: "s",
+        fixed: new Set(fixed),
+        dist: { ...dist },
+        parent: { ...parent },
+        checkedEdges: [],
+        updatedNodes: [],
+        improvedNodes: [],
+        colCount: 1,
+        formulas: [],
+        gammaText: "",
+        minText: "",
+      }];
+
+      let current = "s";
+      let stepNum = 1;
+
+      while (true) {
+        // Нечётный шаг: Γ(current)
+        const allOut = adj[current];
+        const nbList = allOut.map(e => fmtName(e.v)).join(", ");
+        const gammaText = allOut.length ? `Γ(${fmtName(current)}) = {${nbList}}` : `Γ(${fmtName(current)}) = ∅`;
+
+        const col = {};
+        const formulas = [];
+        const checkedEdges = [];
+        const updatedNodes = [];
+        const improvedNodes = [];
+
+        for (const e of allOut) {
+          const oldVal = dist[e.v];
+          if (fixed.has(e.v)) {
+            formulas.push({
+              text: `l(${fmtName(e.v)}) — уже обведена (${oldVal}), пропускаем`,
+              tag: "пропуск",
+              state: "skipped"
+            });
+            continue;
+          }
+          const cand = dist[current] + e.w;
+          const newVal = Math.min(oldVal, cand);
+          checkedEdges.push(`${e.u}->${e.v}`);
+          updatedNodes.push(e.v);
+          const wasFiniteAndImproved = oldVal !== Infinity && cand < oldVal;
+          const wasInf = oldVal === Infinity;
+          if (wasFiniteAndImproved) improvedNodes.push(e.v);
+          if (cand < oldVal) {
+            dist[e.v] = cand;
+            parent[e.v] = current;
+          }
+          col[e.v] = { val: fmtVal(newVal), improved: wasFiniteAndImproved };
+          formulas.push({
+            text: `l(${fmtName(e.v)}) = min{${fmtVal(oldVal)}; ${dist[current]} + ${e.w}} = ${fmtVal(newVal)}`,
+            tag: wasFiniteAndImproved ? "улучшили!" : (wasInf ? "новая метка" : "оставили старую"),
+            state: wasFiniteAndImproved ? "improved" : "kept"
+          });
+        }
+
+        if (Object.keys(col).length > 0) columns.push(col);
+
+        let descOdd = "";
+        let whyOdd = "";
+        if (!allOut.length) {
+          descOdd = `Из вершины ${fmtName(current)} не выходит ни одной стрелки. Обновлять нечего — сразу переходим к выбору следующего минимума.`;
+          whyOdd = "Если у вершины нет исходящих дуг, шаг просто фиксирует Γ = ∅.";
+        } else {
+          descOdd = `Мы находимся в вершине ${fmtName(current)} (её расстояние ${dist[current]} уже зафиксировано). Проверяем все стрелки, которые выходят из неё.`;
+          whyOdd = improvedNodes.length
+            ? `Важный момент! Для ${improvedNodes.map(fmtName).join(", ")} нашёлся более короткий путь через ${fmtName(current)}, поэтому метка уменьшилась.`
+            : `Для каждой ещё не обведённой вершины берём меньшее из двух чисел: старая метка или l(${fmtName(current)}) + длина дуги.`;
+        }
+
+        steps.push({
+          num: stepNum,
+          kind: "relax",
+          short: `Γ(${fmtName(current)})`,
+          title: `Шаг ${stepNum} · Соседи ${fmtName(current)}`,
+          desc: descOdd,
+          why: whyOdd,
+          activeNode: current,
+          fixed: new Set(fixed),
+          dist: { ...dist },
+          parent: { ...parent },
+          checkedEdges,
+          updatedNodes,
+          improvedNodes,
+          colCount: columns.length,
+          formulas,
+          gammaText,
+          minText: "",
+        });
+        stepNum++;
+
+        // Чётный шаг: минимум среди незафиксированных
+        const unfixed = VERTICES.filter(v => !fixed.has(v));
+        if (!unfixed.length) break;
+
+        let nextV = unfixed[0];
+        for (const v of unfixed) {
+          if (dist[v] < dist[nextV]) nextV = v;
+        }
+        const valsText = unfixed.map(v => fmtVal(dist[v])).join(", ");
+        const minText = `min{${valsText}} = ${fmtVal(dist[nextV])}`;
+
+        const circleCol = { [nextV]: { val: fmtVal(dist[nextV]), circled: true, isSink: nextV === "t" } };
+        columns.push(circleCol);
+        fixed.add(nextV);
+
+        const isLast = fixed.size === VERTICES.length;
+        steps.push({
+          num: stepNum,
+          kind: isLast ? "done" : "min",
+          short: `min → ${fmtName(nextV)}`,
+          title: isLast ? `Шаг ${stepNum} · Готово! Фиксируем ${fmtName(nextV)}` : `Шаг ${stepNum} · Выбираем минимум`,
+          desc: `Сравниваем метки всех вершин, которые ещё НЕ обведены кружком: ${unfixed.map(v => `${fmtName(v)}=${fmtVal(dist[v])}`).join(", ")}.`,
+          why: isLast
+            ? `Последняя вершина ${fmtName(nextV)} зафиксирована со значением ${fmtVal(dist[nextV])}. Алгоритм завершён — кратчайший путь от s до t выделен красным!`
+            : `Самое маленькое число — ${fmtVal(dist[nextV])} у вершины ${fmtName(nextV)}. Обводим его кружком: короче добраться до ${fmtName(nextV)} уже невозможно. На следующем шаге пойдём из неё.`,
+          activeNode: nextV,
+          fixed: new Set(fixed),
+          dist: { ...dist },
+          parent: { ...parent },
+          checkedEdges: [],
+          updatedNodes: [],
+          improvedNodes: [],
+          colCount: columns.length,
+          formulas: [{
+            text: `${minText}  →  фиксируем ${fmtName(nextV)}`,
+            tag: isLast ? "финиш" : "обводим",
+            state: "improved"
+          }],
+          gammaText: "",
+          minText,
+        });
+
+        current = nextV;
+        stepNum++;
+        if (isLast) break;
+      }
+
+      // Восстановление всех кратчайших путей
+      const paths = {};
+      for (const v of VERTICES) {
+        const p = [];
+        let cur = v;
+        while (cur !== null) {
+          p.push(cur);
+          cur = parent[cur];
+        }
+        paths[v] = p.reverse();
+      }
+      return { edges, steps, columns, dist, paths };
+    }
+
+    function renderGraphSvg(svgEl, state, edges, shortestPathEdges, showAllPath = false) {
+      const NS = "http://www.w3.org/2000/svg";
+      svgEl.innerHTML = "";
+
+      const defs = document.createElementNS(NS, "defs");
+      const markers = [
+        ["arr-gray", "#647d82"],
+        ["arr-amber", "#d97706"],
+        ["arr-red", "#c62828"],
+        ["arr-green", "#067763"],
+      ];
+      for (const [id, color] of markers) {
+        const m = document.createElementNS(NS, "marker");
+        m.setAttribute("id", `${svgEl.id}-${id}`);
+        m.setAttribute("viewBox", "0 0 10 10");
+        m.setAttribute("refX", "9");
+        m.setAttribute("refY", "5");
+        m.setAttribute("markerWidth", "6.2");
+        m.setAttribute("markerHeight", "6.2");
+        m.setAttribute("orient", "auto-start-reverse");
+        const p = document.createElementNS(NS, "path");
+        p.setAttribute("d", "M 0 1 L 10 5 L 0 9 z");
+        p.setAttribute("fill", color);
+        m.appendChild(p);
+        defs.appendChild(m);
+      }
+      svgEl.appendChild(defs);
+
+      const R = 21;
+      // Сначала рисуем дуги
+      for (const e of edges) {
+        const [x1, y1] = POS[e.u];
+        const [x2, y2] = POS[e.v];
+        const key = `${e.u}->${e.v}`;
+        const isChecked = state && state.checkedEdges.includes(key);
+        const isShortest = showAllPath && shortestPathEdges.has(key);
+        const isSkip = LAYER[e.v] - LAYER[e.u] === 2 && y1 === y2;
+
+        let stroke = "#647d82";
+        let sw = 2.1;
+        let marker = "arr-gray";
+        if (isChecked) { stroke = "#d97706"; sw = 3.2; marker = "arr-amber"; }
+        if (isShortest) { stroke = "#c62828"; sw = 3.6; marker = "arr-red"; }
+
+        const path = document.createElementNS(NS, "path");
+        let lx, ly;
+        if (isSkip) {
+          const dir = y1 < 160 ? -1 : 1;
+          const cx = (x1 + x2) / 2;
+          const cy = y1 + dir * 78;
+          // Точки начала и конца на окружностях
+          const sdx = cx - x1, sdy = cy - y1, sl = Math.hypot(sdx, sdy);
+          const edx = x2 - cx, edy = y2 - cy, el = Math.hypot(edx, edy);
+          const sx = x1 + (sdx / sl) * R, sy = y1 + (sdy / sl) * R;
+          const ex = x2 - (edx / el) * (R + 2), ey = y2 - (edy / el) * (R + 2);
+          path.setAttribute("d", `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`);
+          lx = cx;
+          ly = y1 + dir * 40;
+        } else {
+          const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+          const sx = x1 + (dx / len) * R, sy = y1 + (dy / len) * R;
+          const ex = x2 - (dx / len) * (R + 2), ey = y2 - (dy / len) * (R + 2);
+          path.setAttribute("d", `M ${sx} ${sy} L ${ex} ${ey}`);
+          lx = x1 * 0.64 + x2 * 0.36;
+          ly = y1 * 0.64 + y2 * 0.36;
+        }
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", stroke);
+        path.setAttribute("stroke-width", sw);
+        path.setAttribute("marker-end", `url(#${svgEl.id}-${marker})`);
+        svgEl.appendChild(path);
+
+        // Плашка с весом дуги
+        const gLabel = document.createElementNS(NS, "g");
+        const rect = document.createElementNS(NS, "rect");
+        rect.setAttribute("x", lx - 10);
+        rect.setAttribute("y", ly - 10);
+        rect.setAttribute("width", 20);
+        rect.setAttribute("height", 20);
+        rect.setAttribute("rx", 6);
+        rect.setAttribute("fill", isShortest ? "#ffebee" : (isChecked ? "#fff3e0" : "#ffffff"));
+        rect.setAttribute("stroke", isShortest ? "#c62828" : (isChecked ? "#d97706" : "#b8c9c5"));
+        rect.setAttribute("stroke-width", 1.2);
+        const txt = document.createElementNS(NS, "text");
+        txt.setAttribute("x", lx);
+        txt.setAttribute("y", ly + 4);
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("font-size", "12");
+        txt.setAttribute("font-weight", "700");
+        txt.setAttribute("fill", isShortest ? "#b71c1c" : (isChecked ? "#a35200" : "#152e33"));
+        txt.textContent = String(e.w);
+        gLabel.appendChild(rect);
+        gLabel.appendChild(txt);
+        svgEl.appendChild(gLabel);
+      }
+
+      // Затем рисуем вершины
+      for (const v of VERTICES) {
+        const [x, y] = POS[v];
+        const g = document.createElementNS(NS, "g");
+        g.setAttribute("transform", `translate(${x} ${y})`);
+
+        const isFixed = state && state.fixed.has(v);
+        const isActive = state && state.activeNode === v;
+        const isUpdated = state && state.updatedNodes.includes(v);
+        const isPathNode = showAllPath && state && state.pathNodes && state.pathNodes.has(v);
+
+        if (isActive) {
+          const halo = document.createElementNS(NS, "circle");
+          halo.setAttribute("r", R + 7);
+          halo.setAttribute("fill", "rgba(6,119,99,0.16)");
+          g.appendChild(halo);
+        }
+
+        const c = document.createElementNS(NS, "circle");
+        c.setAttribute("r", R);
+        let fill = "#ffffff", stroke = "#143b3c", sw = 2.4, tcol = "#152e33";
+        if (isFixed) { fill = "#e5f6ef"; stroke = "#067763"; }
+        if (isUpdated) { fill = "#fff3e0"; stroke = "#d97706"; sw = 3; }
+        if (isActive) { fill = "#067763"; stroke = "#044a3d"; sw = 2.8; tcol = "#ffffff"; }
+        if (isPathNode && (v === "s" || v === "t")) { fill = "#c62828"; stroke = "#8e0000"; tcol = "#ffffff"; }
+        else if (isPathNode) { fill = "#ffebee"; stroke = "#c62828"; sw = 2.8; tcol = "#8e0000"; }
+        c.setAttribute("fill", fill);
+        c.setAttribute("stroke", stroke);
+        c.setAttribute("stroke-width", sw);
+        g.appendChild(c);
+
+        const label = document.createElementNS(NS, "text");
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("y", 6);
+        label.setAttribute("fill", tcol);
+        label.setAttribute("font-size", "19");
+        label.setAttribute("font-family", "Georgia, serif");
+        label.setAttribute("font-style", "italic");
+        label.textContent = v[0];
+        if (v.length === 2) {
+          const sub = document.createElementNS(NS, "tspan");
+          sub.setAttribute("dy", 4);
+          sub.setAttribute("font-size", "13");
+          sub.setAttribute("font-style", "normal");
+          sub.textContent = v[1];
+          label.appendChild(sub);
+        }
+        g.appendChild(label);
+
+        // Подпись "исток" / "сток"
+        if (v === "s" || v === "t") {
+          const role = document.createElementNS(NS, "text");
+          role.setAttribute("text-anchor", "middle");
+          role.setAttribute("y", R + 17);
+          role.setAttribute("font-size", "11");
+          role.setAttribute("font-weight", "700");
+          role.setAttribute("fill", "#53686c");
+          role.textContent = v === "s" ? "исток" : "сток";
+          g.appendChild(role);
+        }
+
+        // Текущая метка l(v) рядом с вершиной в пошаговом режиме
+        if (state && state.dist) {
+          const d = state.dist[v];
+          const badgeY = y < 120 ? -(R + 13) : (v === "s" || v === "t" ? -(R + 13) : R + 16);
+          const pill = document.createElementNS(NS, "text");
+          pill.setAttribute("text-anchor", "middle");
+          pill.setAttribute("y", badgeY);
+          pill.setAttribute("font-size", "11.5");
+          pill.setAttribute("font-weight", "700");
+          pill.setAttribute("font-family", "Georgia, serif");
+          pill.setAttribute("fill", isFixed ? "#067763" : (isUpdated ? "#b45309" : "#647d82"));
+          pill.textContent = isFixed ? `(${fmtVal(d)})` : fmtVal(d);
+          g.appendChild(pill);
+        }
+
+        svgEl.appendChild(g);
+      }
+    }
+
+    function renderTable(container, columns, maxCols, activeColIdx) {
+      const shown = columns.slice(0, maxCols);
+      let html = `<table class="dijkstra-table"><thead><tr><th></th>`;
+      for (let i = 0; i < columns.length; i++) {
+        html += `<th>${i === 0 ? "старт" : i}</th>`;
+      }
+      html += `</tr></thead><tbody>`;
+      for (const v of VERTICES) {
+        html += `<tr><td class="vname">${fmtName(v)}</td>`;
+        for (let i = 0; i < columns.length; i++) {
+          const isActive = i === activeColIdx;
+          const cell = i < shown.length ? shown[i][v] : null;
+          let inner = "";
+          if (cell) {
+            if (cell.circled) {
+              inner = `<span class="circled${cell.isSink ? " final-sink" : ""}">${cell.val}</span>`;
+            } else if (cell.improved) {
+              inner = `<span class="improved-cell">${cell.val}</span>`;
+            } else {
+              inner = cell.val;
+            }
+          }
+          html += `<td class="${isActive ? "active-col" : ""}">${inner}</td>`;
+        }
+        html += `</tr>`;
+      }
+      html += `</tbody></table>`;
+      container.innerHTML = html;
+    }
+
+    // Состояние приложения
+    let currentSeed = DEFAULT_SEED;
+    let model = null;
+    let stepIdx = 0;
+
+    function loadSeed(seed, updateUrl = true) {
+      currentSeed = Number.isFinite(seed) ? Math.abs(Math.trunc(seed)) : DEFAULT_SEED;
+      document.getElementById("seedInput").value = currentSeed;
+      document.getElementById("seedBadge").textContent =
+        currentSeed === DEFAULT_SEED ? `seed = ${currentSeed} (тетрадь)` : `seed = ${currentSeed}`;
+      if (updateUrl) {
+        const u = new URL(location.href);
+        if (currentSeed === DEFAULT_SEED) u.searchParams.delete("seed");
+        else u.searchParams.set("seed", currentSeed);
+        history.replaceState(null, "", u);
+      }
+
+      const edges = generateGraph(currentSeed);
+      model = solveDijkstra(edges);
+      stepIdx = 0;
+      renderAll();
+    }
+
+    function renderStep() {
+      const s = model.steps[stepIdx];
+      const total = model.steps.length - 1;
+      const shortestPath = model.paths.t;
+      const spEdges = new Set();
+      for (let i = 0; i < shortestPath.length - 1; i++) {
+        spEdges.add(`${shortestPath[i]}->${shortestPath[i + 1]}`);
+      }
+      const isDone = stepIdx === total;
+      const graphState = isDone ? { ...s, pathNodes: new Set(shortestPath) } : s;
+      renderGraphSvg(document.getElementById("graphSvg"), graphState, model.edges, spEdges, isDone);
+
+      document.getElementById("stepCounter").textContent = s.num === 0 ? `Старт (0 из ${total})` : `Шаг ${s.num} из ${total}`;
+      const kindEl = document.getElementById("stepKind");
+      kindEl.className = "step-kind" + (s.kind === "min" ? " min" : s.kind === "done" ? " done" : "");
+      kindEl.textContent = s.kind === "start" ? "Старт" : s.kind === "relax" ? "Соседи Γ" : s.kind === "min" ? "Минимум" : "Финиш";
+
+      document.getElementById("stepTitle").textContent = s.title;
+      document.getElementById("stepDesc").textContent = s.desc;
+      document.getElementById("stepWhy").textContent = s.why;
+
+      const fb = document.getElementById("stepFormulas");
+      if (s.num === 0) {
+        fb.innerHTML = `<div class="formula-head">Начальные метки:</div>
+          <div class="formula-row"><span>l(s) = 0</span><span class="formula-tag">старт (обводим)</span></div>
+          <div class="formula-row"><span>l(x₁) = l(x₂) = … = l(t) = ∞</span><span class="formula-tag">пока не знаем</span></div>`;
+      } else {
+        let html = s.gammaText ? `<div class="formula-head">${s.gammaText}</div>` : "";
+        if (!s.formulas.length) {
+          html += `<div class="formula-row skipped"><span>исходящих дуг нет</span><span class="formula-tag">пропуск</span></div>`;
+        } else {
+          for (const f of s.formulas) {
+            html += `<div class="formula-row ${f.state}"><span>${f.text}</span><span class="formula-tag">${f.tag}</span></div>`;
+          }
+        }
+        fb.innerHTML = html;
+      }
+
+      // Сегменты прогресса
+      const segEl = document.getElementById("segments");
+      segEl.innerHTML = model.steps.map((st, i) =>
+        `<button class="${i < stepIdx ? "passed" : (i === stepIdx ? "now" : "")}" title="${st.title}" data-step="${i}" aria-label="${st.title}"></button>`
+      ).join("");
+      segEl.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+        stepIdx = Number(b.dataset.step);
+        renderStep();
+      }));
+
+      // Сетка всех шагов
+      const grid = document.getElementById("stepsGrid");
+      grid.querySelectorAll("button").forEach((b, i) => b.classList.toggle("chosen", i === stepIdx));
+
+      // Таблица
+      renderTable(document.getElementById("liveTableWrap"), model.columns, s.colCount, s.colCount - 1);
+
+      document.getElementById("btnPrev").disabled = stepIdx === 0;
+      document.getElementById("btnNext").disabled = stepIdx === total;
+      document.getElementById("btnNext").textContent = stepIdx === total ? "Готово ✓" : "Далее →";
+    }
+
+    function renderAll() {
+      const total = model.steps.length - 1;
+      document.getElementById("allStepsCount").textContent = `${total} шагов + старт`;
+      document.getElementById("nbStepTotal").textContent = String(total);
+
+      // Сетка шагов
+      const grid = document.getElementById("stepsGrid");
+      grid.innerHTML = model.steps.map((s, i) =>
+        `<button data-step="${i}"><span>${String(s.num).padStart(2, "0")}</span>${s.short}</button>`
+      ).join("");
+      grid.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+        stepIdx = Number(b.dataset.step);
+        renderStep();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }));
+
+      // Напоминание о восстановлении пути
+      const sp = model.paths.t;
+      const rev = [...sp].reverse();
+      const backLines = [];
+      for (let i = 0; i < rev.length - 1; i++) {
+        const cur = rev[i], prev = rev[i + 1];
+        const edge = model.edges.find(e => e.u === prev && e.v === cur);
+        backLines.push(`В <b>${fmtName(cur)}</b> (${model.dist[cur]}) пришли из <b>${fmtName(prev)}</b> (${model.dist[prev]} + ${edge.w} = ${model.dist[cur]}).`);
+      }
+      document.getElementById("pathReminder").innerHTML =
+        `<p>Идём задом наперёд от стока <b>t</b> (длина ${model.dist.t}) к истоку <b>s</b>:</p>` +
+        backLines.map(l => `<p>• ${l}</p>`).join("") +
+        `<p><b>Итоговый путь:</b> ${sp.map(fmtName).join(" → ")}, длина = <b>${model.dist.t}</b>.</p>`;
+
+      // Вкладка "В тетради"
+      const spEdges = new Set();
+      for (let i = 0; i < sp.length - 1; i++) spEdges.add(`${sp[i]}->${sp[i + 1]}`);
+      renderGraphSvg(
+        document.getElementById("notebookSvg"),
+        { fixed: new Set(VERTICES), activeNode: null, checkedEdges: [], updatedNodes: [], dist: null, pathNodes: new Set(sp) },
+        model.edges,
+        spEdges,
+        true
+      );
+      renderTable(document.getElementById("notebookTableWrap"), model.columns, model.columns.length, -1);
+
+      const nbSteps = document.getElementById("notebookSteps");
+      nbSteps.innerHTML = model.steps.slice(1).map(s => {
+        if (s.kind === "relax") {
+          const rows = s.formulas.length
+            ? s.formulas.filter(f => f.state !== "skipped").map(f => `<div>${f.text}</div>`).join("")
+            : `<div>исходящих дуг нет</div>`;
+          return `<div class="nb-step"><b class="nb-title">Шаг ${s.num} · ${s.gammaText}</b>${rows}</div>`;
+        }
+        return `<div class="nb-step"><b class="nb-title">Шаг ${s.num} · Выбор минимума</b><div>${s.minText} — обводим <b>${fmtVal(s.dist[s.activeNode])}</b> у <b>${fmtName(s.activeNode)}</b></div></div>`;
+      }).join("");
+
+      document.getElementById("notebookAnswer").innerHTML =
+        `<b>Ответ (Пункт 1):</b> кратчайший путь <b>${sp.map(fmtName).join(" → ")}</b>, длина = <b>${model.dist.t}</b>.`;
+
+      // Пункт 2: таблица всех путей
+      document.getElementById("allPathsBody").innerHTML = VERTICES.slice(1).map(v =>
+        `<tr class="${v === "t" ? "is-sink" : ""}">
+          <td>s → ${fmtName(v)}</td>
+          <td>${model.dist[v]}</td>
+          <td>${model.paths[v].map(fmtName).join(" → ")}</td>
+        </tr>`
+      ).join("");
+
+      // Список дуг в модалке
+      document.getElementById("edgesList").innerHTML = model.edges.map((e, i) =>
+        `<li class="${spEdges.has(`${e.u}->${e.v}`) ? "in-path" : ""}">
+          <span>${i + 1}. ${fmtName(e.u)} → ${fmtName(e.v)}</span>
+          <b>длина ${e.w}</b>
+        </li>`
+      ).join("");
+
+      renderStep();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    // Вкладки
+    document.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+        ["steps", "notebook", "guide"].forEach(id => {
+          document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== tab);
+        });
+        document.getElementById("pageTitle").textContent =
+          tab === "steps" ? "Алгоритм Дейкстры" : (tab === "notebook" ? "Решение в тетрадь" : "Справочник");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    // Управление шагами
+    document.getElementById("btnPrev").addEventListener("click", () => {
+      if (stepIdx > 0) { stepIdx--; renderStep(); }
+    });
+    document.getElementById("btnNext").addEventListener("click", () => {
+      if (stepIdx < model.steps.length - 1) { stepIdx++; renderStep(); }
+    });
+    document.addEventListener("keydown", e => {
+      if (document.activeElement.tagName === "INPUT") return;
+      if (e.key === "ArrowLeft" && stepIdx > 0) { stepIdx--; renderStep(); }
+      if (e.key === "ArrowRight" && stepIdx < model.steps.length - 1) { stepIdx++; renderStep(); }
+    });
+
+    // Управление сидами
+    document.getElementById("btnDefault").addEventListener("click", () => {
+      loadSeed(DEFAULT_SEED);
+      showToast("Загружен граф для тетради (seed = 104)");
+    });
+    document.getElementById("btnApplySeed").addEventListener("click", () => {
+      const val = parseInt(document.getElementById("seedInput").value, 10);
+      loadSeed(Number.isNaN(val) ? DEFAULT_SEED : val);
+      showToast(`Применён seed = ${currentSeed}`);
+    });
+    document.getElementById("seedInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("btnApplySeed").click();
+    });
+    document.getElementById("btnRandom").addEventListener("click", () => {
+      const s = 1 + Math.floor(Math.random() * 99999);
+      loadSeed(s);
+      showToast(`Случайный граф: seed = ${s}`);
+    });
+    document.getElementById("btnCopy").addEventListener("click", async () => {
+      const url = new URL(location.href);
+      if (currentSeed === DEFAULT_SEED) url.searchParams.delete("seed");
+      else url.searchParams.set("seed", currentSeed);
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        showToast("Ссылка на вариант скопирована");
+      } catch {
+        showToast(`seed = ${currentSeed}`);
+      }
+    });
+
+    // Модальное окно со списком дуг
+    const dlg = document.getElementById("edgesDialog");
+    document.getElementById("btnEdgesModal").addEventListener("click", () => dlg.showModal());
+    document.getElementById("btnCloseDialog").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+
+    // Старт (поддерживает ?seed=... в адресе)
+    const params = new URLSearchParams(location.search);
+    const initialSeed = params.has("seed") ? parseInt(params.get("seed"), 10) : DEFAULT_SEED;
+    loadSeed(Number.isNaN(initialSeed) ? DEFAULT_SEED : initialSeed, false);
+  </script>
+</body>
+</html>
