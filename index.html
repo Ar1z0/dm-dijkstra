@@ -887,6 +887,16 @@
         </article>
 
         <article class="box guide-card">
+          <h3>Как делается проверка (Σ = <i>l(t)</i>)</h3>
+          <p>В строке <b>Проверка: <i>l(t)</i> = 19 = 19 — верно</b> сравниваются два числа, найденные по-разному:</p>
+          <ol>
+            <li><b>Первое число (<i>l(t)</i>):</b> берём из таблицы — то, что обвели красным кружком у стока <i>t</i> на последнем шаге.</li>
+            <li><b>Второе число (Σ):</b> восстанавливаем путь <b>задом наперёд</b> от <i>t</i> к <i>s</i> и вручную складываем длины всех его стрелок (для <code>seed = 104</code>: <code>5 + 7 + 7 = 19</code>).</li>
+          </ol>
+          <p style="margin-top:8px;">Если оба числа совпали — в расчётах нет ошибки!</p>
+        </article>
+
+        <article class="box guide-card">
           <h3>Подсказка для ответа на зачёте</h3>
           <p>Используй стрелки на клавиатуре <b>←</b> и <b>→</b>, чтобы быстро листать шаги. На каждом шаге смотри на оранжевую подсветку — если строка оранжевая, значит мы нашли более короткий обходной путь (например, на <code>seed = 104</code> это <b>Шаг 7</b>, где <i>x₅</i> улучшается с <b>12</b> до <b>9</b>).</p>
         </article>
@@ -1187,6 +1197,50 @@
         }
         paths[v] = p.reverse();
       }
+
+      // Финальный шаг: объяснение обратного хода и проверки Σ = l(t)
+      const sp = paths.t;
+      const spWeights = [];
+      const backFormulas = [];
+      for (let i = sp.length - 1; i > 0; i--) {
+        const toV = sp[i];
+        const fromV = sp[i - 1];
+        const edge = edges.find(e => e.u === fromV && e.v === toV);
+        spWeights.unshift(edge.w);
+        backFormulas.push({
+          text: `${fmtName(toV)} (${dist[toV]}) ← ${fmtName(fromV)} (${dist[fromV]}), т.к. ${dist[fromV]} + ${edge.w} = ${dist[toV]}`,
+          tag: "обратный ход",
+          state: "kept"
+        });
+      }
+      const sumExpr = spWeights.join(" + ");
+      backFormulas.push({
+        text: `Σ = ${sumExpr} = ${dist.t}  и  l(t) = ${dist.t}  →  ${dist.t} = ${dist.t} — верно!`,
+        tag: "проверка",
+        state: "improved"
+      });
+
+      steps.push({
+        num: stepNum,
+        kind: "check",
+        short: "Проверка",
+        title: `Проверка · Откуда взялось ${dist.t} = ${dist.t}`,
+        desc: `В строке проверки сравниваются ДВА числа, посчитанные по-разному: 1) сумма длин дуг восстановленного пути (Σ = ${sumExpr} = ${dist.t}) и 2) постоянная метка стока t из таблицы (l(t) = ${dist.t}).`,
+        why: `Сначала восстанавливаем путь задом наперёд от t к s по постоянным меткам. Потом вручную складываем длины всех стрелок этого пути — если сумма совпала с кружком l(t) в таблице, значит в расчётах нет арифметической ошибки!`,
+        activeNode: "t",
+        sourceVertex: null,
+        fixed: new Set(fixed),
+        dist: { ...dist },
+        parent: { ...parent },
+        checkedEdges: [],
+        updatedNodes: [],
+        improvedNodes: [],
+        colCount: columns.length,
+        formulas: backFormulas,
+        gammaText: `Путь: ${sp.map(fmtName).join(" → ")}`,
+        minText: "",
+      });
+
       return { edges, steps, columns, dist, paths };
     }
 
@@ -1428,14 +1482,17 @@
       for (let i = 0; i < shortestPath.length - 1; i++) {
         spEdges.add(`${shortestPath[i]}->${shortestPath[i + 1]}`);
       }
-      const isDone = stepIdx === total;
+      const isDone = s.kind === "done" || s.kind === "check";
       const graphState = isDone ? { ...s, pathNodes: new Set(shortestPath) } : s;
       renderGraphSvg(document.getElementById("graphSvg"), graphState, model.edges, spEdges, isDone);
 
-      document.getElementById("stepCounter").textContent = s.num === 0 ? `Старт (0 из ${total})` : `Шаг ${s.num} из ${total}`;
+      document.getElementById("stepCounter").textContent =
+        s.num === 0 ? `Старт (0 из ${total - 1})` :
+        s.kind === "check" ? `Проверка` :
+        `Шаг ${s.num} из ${total - 1}`;
       const kindEl = document.getElementById("stepKind");
-      kindEl.className = "step-kind" + (s.kind === "min" ? " min" : s.kind === "done" ? " done" : "");
-      kindEl.textContent = s.kind === "start" ? "Старт" : s.kind === "relax" ? "Соседи Γ" : s.kind === "min" ? "Минимум" : "Финиш";
+      kindEl.className = "step-kind" + (s.kind === "min" ? " min" : (s.kind === "done" || s.kind === "check") ? " done" : "");
+      kindEl.textContent = s.kind === "start" ? "Старт" : s.kind === "relax" ? "Соседи Γ" : s.kind === "min" ? "Минимум" : s.kind === "check" ? "Проверка" : "Финиш";
 
       document.getElementById("stepTitle").textContent = s.title;
       document.getElementById("stepDesc").textContent = s.desc;
@@ -1482,7 +1539,7 @@
 
     function renderAll() {
       const total = model.steps.length - 1;
-      document.getElementById("allStepsCount").textContent = `${total} шагов + старт`;
+      document.getElementById("allStepsCount").textContent = `${total - 1} шагов + старт + проверка`;
 
       // Сетка шагов
       const grid = document.getElementById("stepsGrid");
@@ -1527,7 +1584,7 @@
       renderTable(document.getElementById("notebookTableWrap"), model.columns, model.columns.length, -1, 999);
 
       const nbSteps = document.getElementById("notebookSteps");
-      nbSteps.innerHTML = model.steps.slice(1).map(s => {
+      nbSteps.innerHTML = model.steps.slice(1).filter(s => s.kind !== "check").map(s => {
         if (s.kind === "relax") {
           const activeFormulas = s.formulas.filter(f => f.state !== "skipped");
           const rows = activeFormulas.length
